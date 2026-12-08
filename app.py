@@ -5,6 +5,9 @@ import webbrowser
 import threading
 from datetime import datetime
 from uuid import uuid4
+from hashlib import sha256
+from io import BytesIO
+
 
 from Condominios.Marechal.marechal import extrair_marechal
 from Condominios.Ilhabela.ilhabela import extrair_ilhabela
@@ -28,8 +31,37 @@ from Exportacao.validacao import gerar_validacao
 from Exportacao.salvar_validacao import salvar_validacao
 from Exportacao.salvar_csv import salvar_csv
 
+# Rateios Fixos
+from Rateio_Fixo.gerenciar_rateios import (
+    cadastrar_condominio,
+    listar_condominios,
+    buscar_planilha,
+    atualizar_planilha
+)
+
+from Rateio_Fixo.rateio_fixo import (
+    ler_planilha,
+    higienizar_planilha,
+    gerar_aquisicao_fixa,
+    validar_rateio,
+    resumir_despesas
+)
+
+import re
+
+from Rateio_Fixo.rateio_fixo import (
+    ler_planilha,
+    higienizar_planilha
+)
+
 app = Flask(__name__)
 pasta_resultados = tempfile.TemporaryDirectory()
+
+#armazena temporariamente as aquisições fixas geradas
+aquisicoes_fixas = {}
+
+#Impede duas finalizações simultaneas
+bloqueio_rateio = threading.Lock()
 
 extratores = {
     "marechal": extrair_marechal,
@@ -196,6 +228,293 @@ def download(identificador, tipo):
         caminho,
         as_attachment=True,
         download_name=arquivos[tipo]
+    )
+
+#RATEIO FIXO
+# Rota responsavel pela tela de rateios fixos
+@app.route("/rateio-fixo")
+def rateio_fixo():
+
+    return render_template(
+        "rateio_fixo.html",
+        condominios=listar_condominios()
+    )
+
+
+# Rota responsavel pelo cadastro de condominios
+@app.route("/rateio-fixo/cadastrar", methods=["POST"])
+def cadastrar_rateio_fixo():
+
+    nome = request.form.get("nome", "").strip()
+    arquivo = request.files.get("arquivo")
+
+    # Valida o nome do condominio
+    if not nome or not re.fullmatch(r"[\w -]+", nome):
+
+        return render_template(
+            "rateio_fixo.html",
+            condominios=listar_condominios(),
+            erro="Nome do condomínio inválido"
+        )
+
+    # Valida o arquivo
+    if not arquivo or not arquivo.filename.lower().endswith(".xlsx"):
+
+        return render_template(
+            "rateio_fixo.html",
+            condominios=listar_condominios(),
+            erro="Selecione uma planilha Excel (.xlsx)"
+        )
+
+    # Salva temporariamente a planilha enviada
+    with tempfile.TemporaryDirectory() as pasta:
+
+        caminho_excel = Path(pasta) / "referencia.xlsx"
+
+        arquivo.save(caminho_excel)
+
+        # Valida a estrutura da planilha
+        try:
+
+            df = ler_planilha(caminho_excel)
+            df = higienizar_planilha(df)
+
+            colunas_obrigatorias = [
+                "Bloco",
+                "Unidade",
+                "Vencimento",
+                "Competencia",
+                "DescontoPontualidade",
+                "Valor Negociado",
+                "Livre2",
+                "Livre3",
+                "Livre4",
+                "Livre5",
+                "Cota do mês"
+            ]
+
+            if (
+                df.empty
+                or not df.columns.is_unique
+                or not all(
+                    coluna in df.columns
+                    for coluna in colunas_obrigatorias
+                )
+            ):
+
+                return render_template(
+                    "rateio_fixo.html",
+                    condominios=listar_condominios(),
+                    erro="Planilha fora do layout de aquisição"
+                )
+
+        except Exception:
+
+            return render_template(
+                "rateio_fixo.html",
+                condominios=listar_condominios(),
+                erro="Não foi possível ler a planilha"
+            )
+
+        # Cadastra o condominio
+        cadastrado = cadastrar_condominio(
+            nome,
+            caminho_excel
+        )
+
+    if not cadastrado:
+
+        return render_template(
+            "rateio_fixo.html",
+            condominios=listar_condominios(),
+            erro="Não foi possível cadastrar o condomínio"
+        )
+
+    return render_template(
+        "rateio_fixo.html",
+        condominios=listar_condominios(),
+        sucesso="Condomínio cadastrado com sucesso!"
+    )
+
+# Rota responsavel por gerar uma aquisição fixa
+@app.route("/rateio-fixo/gerar", methods=["POST"])
+def gerar_rateio_fixo():
+
+    condominio = request.form.get("condominio")
+    vencimento = request.form.get("vencimento")
+    competencia = request.form.get("competencia")
+
+    # Busca a planilha cadastrada
+    caminho = buscar_planilha(condominio or "")
+
+    if caminho is None:
+
+        return render_template(
+            "rateio_fixo.html",
+            condominios=listar_condominios(),
+            erro="Condominio não encontrado"
+        )
+
+    try:
+
+        # Formata o vencimento
+        vencimento = datetime.strptime(
+            vencimento or "", "%Y-%m-%d"
+        ).strftime("%d/%m/%Y")
+
+        # Formata a competencia
+        competencia = datetime.strptime(
+            competencia or "", "%Y-%m"
+        ).strftime("%m/%Y")
+
+        # Identifica a versão da planilha original
+        versao_original = sha256(
+            caminho.read_bytes()
+        ).hexdigest()
+
+        # Gera a aquisição fixa
+        df_original, df_atualizado = gerar_aquisicao_fixa(
+            caminho,
+            vencimento,
+            competencia
+        )
+
+        # Valida a integridade da aquisição
+        validacao = validar_rateio(
+            df_original,
+            df_atualizado
+        )
+
+        if not all(validacao.values()):
+
+            raise ValueError(
+                "Falha na validação da aquisição"
+            )
+
+        # Resume as despesas
+        resumo = resumir_despesas(df_atualizado)
+
+        # Calcula o total das despesas
+        total = sum(
+            despesa["Total"]
+            for despesa in resumo
+        )
+
+        # Verifica se a referencia mudou durante a geração
+        if sha256(caminho.read_bytes()).hexdigest() != versao_original:
+
+            raise ValueError("A planilha foi alterada. Gere Novamente.")
+
+        # identifica a aquisição gerada
+        identificador = str(uuid4())
+
+        #armazena temporariamente a aquisição
+        aquisicoes_fixas[identificador] = {
+            "Condominio": condominio,
+            "DataFrame": df_atualizado,
+            "Versao": versao_original
+        }
+
+
+    except Exception as erro:
+
+        return render_template(
+            "rateio_fixo.html",
+            condominios=listar_condominios(),
+            erro=str(erro)
+        )
+
+    # Envia os resultados para a tela
+    return render_template(
+        "rateio_fixo.html",
+        condominios=listar_condominios(),
+        condominio_selecionado=condominio,
+        vencimento_gerado=vencimento,
+        competencia_gerada=competencia,
+        quantidade_unidades=len(df_atualizado),
+        resumo=resumo,
+        total=total,
+        identificador=identificador
+    )
+
+#Rota responsavel por finalizar a aquisição fixa
+@app.route("/rateio-fixo/finalizar", methods=["POST"])
+def finalizar_rateio_fixo():
+
+    identificador = request.form.get("identificador")
+
+    with bloqueio_rateio:
+
+        # Busca a aquisição gerada
+        aquisicao = aquisicoes_fixas.get(identificador)
+
+        if aquisicao is None:
+
+            return render_template(
+                "rateio_fixo.html",
+                condominios=listar_condominios(),
+                erro="Aquisição não encontrada ou ja finalizada"
+            )
+
+        condominio = aquisicao["Condominio"]
+        df = aquisicao["DataFrame"]
+
+        try: 
+
+            #Busca a planilha de referencia
+            caminho = buscar_planilha(condominio)
+
+            #Verifica se a referencia continua sendo a mesma
+            if (
+                caminho is None
+                or sha256(caminho.read_bytes()).hexdigest()
+                != aquisicao["Versao"]
+            ):
+
+                raise ValueError(
+                    "A referencia foi alterada. Gere novamente"
+                )
+
+            # Gere temporariamente o CSV
+            with tempfile.TemporaryDirectory() as pasta:
+
+                caminho_csv = Path(pasta) / "aquisicao.csv"
+
+                salvar_csv(df, caminho_csv)
+
+                arquivo_csv = BytesIO(
+                    caminho_csv.read_bytes()
+                )
+
+            # Substitui a planilha de referencia
+            atualizado = atualizar_planilha(
+                condominio,
+                df
+            )
+
+            if not atualizado:
+
+                raise ValueError(
+                    "Não foi possivel atualizar a planilha"
+                )
+
+            #Remove a aqusição temporariamente
+            aquisicoes_fixas.pop(identificador)
+
+        except Exception as erro:
+
+            return render_template(
+                "rateio_fixo.html",
+                condominios=listar_condominios(),
+                erro=str(erro)
+            )
+
+    #Disponibiliza o csv para download
+    return send_file(
+        arquivo_csv,
+        as_attachment=True,
+        download_name=f"{condominio}.csv",
+        mimetype="text/csv"
     )
 
 def abrir_navegador():

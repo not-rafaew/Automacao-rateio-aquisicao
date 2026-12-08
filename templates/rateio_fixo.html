@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Automação de Condomínios</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <main class="container">
+
+        <div class="cabecalho">
+            <h1>Automação de Condomínios</h1>
+            <p>Gerencie as aquisições recorrentes</p>
+        </div>
+
+        <!-- Navegação entre os tipos de rateio -->
+        <nav class="navegacao-rateios">
+
+            <a href="{{ url_for('inicio') }}"
+               class="aba-rateio">
+                Rateio Dinâmico
+            </a>
+
+            <a href="{{ url_for('rateio_fixo') }}"
+               class="aba-rateio ativa">
+                Rateio Fixo
+            </a>
+
+        </nav>
+
+        <div class="card">
+
+            <div class="cabecalho-fixo">
+
+                <h2>Aquisição fixa</h2>
+
+                <button
+                    type="button"
+                    class="botao-secundario"
+                    onclick="abrirModalCadastro()"
+                >
+                    + Cadastrar condomínio
+                </button>
+
+            </div>
+
+            <!-- Mensagens do sistema -->
+            {% if erro %}
+                <div class="mensagem-erro">
+                    {{ erro }}
+                </div>
+            {% endif %}
+
+            {% if sucesso %}
+                <div class="mensagem-sucesso">
+                    {{ sucesso }}
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('gerar_rateio_fixo') }}">
+
+                <!-- Condomínios cadastrados -->
+                <div class="campo">
+
+                    <label for="condominio">Condomínio</label>
+
+                    <select
+                        id="condominio"
+                        name="condominio"
+                        required
+                    >
+
+                        <option value="">
+                            Selecione um condomínio
+                        </option>
+
+                        {% for condominio in condominios %}
+
+                            <option value="{{ condominio }}">
+                                {{ condominio.replace("_", " ") }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <!-- Vencimento -->
+                <div class="campo">
+
+                    <label for="vencimento">Vencimento</label>
+
+                    <input
+                        type="date"
+                        id="vencimento"
+                        name="vencimento"
+                        required
+                    >
+
+                </div>
+
+                <!-- Competência -->
+                <div class="campo">
+
+                    <label for="competencia">Competência</label>
+
+                    <input
+                        type="month"
+                        id="competencia"
+                        name="competencia"
+                        required
+                    >
+
+                </div>
+
+                <button type="submit">
+                    Gerar aquisição
+                </button>
+
+            </form>
+
+        </div>
+
+    </main>
+
+    <!-- Modal de cadastro de condominios -->
+    <div
+        class="modal-fundo"
+        id="modalCadastro"
+        style="display: none;"
+    >
+
+        <div class="modal-validacao modal-cadastro">
+
+            <div class="modal-cabecalho">
+
+                <h2>Cadastrar condomínio</h2>
+
+                <button
+                    type="button"
+                    class="modal-fechar"
+                    onclick="fecharModalCadastro()"
+                >
+                    &times;
+                </button>
+
+            </div>
+
+            <p>Selecione uma aquisição de referência.</p>
+
+            <form
+                method="POST"
+                action="{{ url_for('cadastrar_rateio_fixo') }}"
+                enctype="multipart/form-data"
+            >
+
+                <!-- Nome do condominio -->
+                <div class="campo">
+
+                    <label for="nomeCadastro">
+                        Nome do condomínio
+                    </label>
+
+                    <input
+                        type="text"
+                        id="nomeCadastro"
+                        name="nome"
+                        placeholder="Ex.: Residencial Corais"
+                        required
+                    >
+
+                </div>
+
+                <!-- Planilha de referencia -->
+                <div class="campo">
+
+                    <label for="arquivoCadastro">
+                        Planilha de referência
+                    </label>
+
+                    <input
+                        type="file"
+                        id="arquivoCadastro"
+                        name="arquivo"
+                        accept=".xlsx"
+                        required
+                    >
+
+                </div>
+
+                <button type="submit">
+                    Cadastrar condomínio
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+<!-- Modal de conferência da aquisição fixa -->
+{% if resumo is defined %}
+
+<div class="modal-fundo" id="modalValidacao">
+
+    <div class="modal-validacao">
+
+        <div class="modal-cabecalho">
+
+            <h2>Conferência da aquisição</h2>
+
+            <button
+                type="button"
+                class="modal-fechar"
+                onclick="fecharModal()"
+            >
+                &times;
+            </button>
+
+        </div>
+
+        <p>
+            Condomínio:
+            {{ condominio_selecionado.replace("_", " ") }}
+        </p>
+
+        <p>Vencimento: {{ vencimento_gerado }}</p>
+
+        <p>Competência: {{ competencia_gerada }}</p>
+
+        <p>Quantidade de unidades: {{ quantidade_unidades }}</p>
+
+        <div class="tabela-container">
+
+            <table class="tabela-validacao">
+
+                <thead>
+                    <tr>
+                        <th>Despesa</th>
+                        <th>Valor total</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for despesa in resumo %}
+
+                    <tr>
+
+                        <td>{{ despesa["Despesa"] }}</td>
+
+                        <td>
+                            R$ {{ "{:,.2f}".format(despesa["Total"]).replace(",", "X").replace(".", ",").replace("X", ".") }}
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+                <tfoot>
+
+                    <tr>
+
+                        <th>Total geral</th>
+
+                        <th>
+                            R$ {{ "{:,.2f}".format(total).replace(",", "X").replace(".", ",").replace("X", ".") }}
+                        </th>
+
+                    </tr>
+
+                </tfoot>
+
+            </table>
+
+        </div>
+
+        <!-- Finalização da aquisição fixa -->
+        <form
+            method="POST"
+            action="{{ url_for('finalizar_rateio_fixo') }}"
+        >
+
+            <input
+                type="hidden"
+                name="identificador"
+                value="{{ identificador }}"
+            >
+
+            <button type="submit">
+                Finalizar e baixar CSV
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endif %}
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+</body>
+
+</html>

@@ -16,7 +16,21 @@
             <h1>Automação de Condomínios</h1>
             <p>Selecione o condomínio para iniciar a extração</p>
         </div>
+        
+        <!-- Navegação entre os tipos de rateio -->
+        <nav class="navegacao-rateios">
 
+            <a href="{{ url_for('inicio') }}"
+                class="aba-rateio ativa">
+                Rateio Dinâmico
+            </a>
+
+            <a href="{{ url_for('rateio_fixo') }}"
+                class="aba-rateio">
+                Rateio Fixo
+            </a>
+
+</nav>
         <div class="card">
             
             {% if erro %}
