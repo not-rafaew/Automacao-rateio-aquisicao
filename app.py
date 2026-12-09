@@ -7,6 +7,7 @@ from datetime import datetime
 from uuid import uuid4
 from hashlib import sha256
 from io import BytesIO
+import shutil
 
 
 from Condominios.Marechal.marechal import extrair_marechal
@@ -30,6 +31,9 @@ from Exportacao.layout_revo import montar_layout_revo
 from Exportacao.validacao import gerar_validacao
 from Exportacao.salvar_validacao import salvar_validacao
 from Exportacao.salvar_csv import salvar_csv
+from Exportacao.salvar_excel import salvar_excel
+from Exportacao.salvar_excel_aleixo import salvar_excel_aleixo
+from Exportacao.salvar_zip import salvar_zip
 
 # Rateios Fixos
 from Rateio_Fixo.gerenciar_rateios import (
@@ -80,6 +84,26 @@ extratores = {
     "aurum_oma": extrair_aurum_oma,
     "aurum_oma_noocr": extrair_aurum_oma_noocr,
     "sapucaia": extrair_sapucaia
+}
+
+# Nomes dos condominios para exportação
+nomes_condominios = {
+    "aleixo": "Aleixo",
+    "aurum": "Aurum",
+    "aurum_oma": "Aurum",
+    "aurum_oma_noocr": "Aurum",
+    "bougainvillea": "Bougainvillea",
+    "conviva": "Conviva",
+    "dez_ramos": "Dez Ramos",
+    "duet_barra": "Duet Barra",
+    "esplendor": "Esplendor",
+    "grandville": "Grand Ville",
+    "ilhabela": "Ilhabela",
+    "marechal": "Marechal",
+    "sapucaia": "Sapucaia",
+    "sierra_andorra": "Sierra Andorra",
+    "sol_engenho": "Sol do Engenho",
+    "sol_life": "Sol Life"
 }
 
 @app.route("/", methods=["GET", "POST"])
@@ -183,15 +207,54 @@ def inicio():
 
             pasta_saida.mkdir()
 
-            # Caminhos dos arquivos
-            caminho_csv = pasta_saida / "aquisicao.csv"
-            caminho_excel = pasta_saida / "validacao.xlsx"
+            #Nome do conominio
+            nome_condominio = nomes_condominios[condominio]
 
-            # Exportar as despesas
+            #Identifica o mes e o ano da competencia
+            mes, ano = competencia.split("/")
+
+            # Nome dos arquivos da aquisição
+            nome_aquisicao = f"aquisicao_{mes}_{ano}_{nome_condominio}"
+
+            # Caminhos dos arquivos
+            caminho_csv = pasta_saida / f"{nome_aquisicao}.csv"
+            caminho_excel = pasta_saida / f"{nome_aquisicao}.xlsx"
+            caminho_validacao = pasta_saida / "validacao.xlsx"
+
+            #Nome padronizado do quadro de rateio 
+            caminho_pdf_renomeado =  (
+                pasta_saida /
+                f"13.QUADRO_DE_RATEIO_{nome_condominio}_{mes}_{ano}.pdf"
+            )
+
+            # Caminho do aqruivo ZIP
+            caminho_zip = pasta_saida / "aquisicao.zip"
+
+            #Exportar a aquisicao em CSV
             salvar_csv(df, caminho_csv)
 
-            # Exportar a validação
-            salvar_validacao(relatorio, caminho_excel)
+            #Exportar a aquisicao em Excel
+            if condominio == "aleixo":
+                salvar_excel_aleixo(df, caminho_excel)
+            else:
+                salvar_excel(df, caminho_excel)
+
+            # Exportar a validacao
+            salvar_validacao(relatorio, caminho_validacao)
+
+            #Copiar o PDF original com o novo nome
+            shutil.copy2(caminho_pdf, caminho_pdf_renomeado)
+
+            #Compactar os arquivos
+            salvar_zip(
+                [
+                    caminho_csv,
+                    caminho_excel,
+                    caminho_validacao,
+                    caminho_pdf_renomeado
+                ],
+                caminho_zip
+            )
 
             # Envia os resultados para o front-end
             return render_template (
@@ -208,8 +271,7 @@ def inicio():
 def download(identificador, tipo):
 
     arquivos = {
-        "aquisicao": "aquisicao.csv",
-        "validacao": "validacao.xlsx"
+        "completa": "aquisicao.zip"
     }
 
     if tipo not in arquivos:

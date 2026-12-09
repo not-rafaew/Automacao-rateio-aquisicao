@@ -194,18 +194,12 @@
             <div class="modal-botoes">
 
                 <a 
-                    class ="botao-download"
-                    href="{{ url_for('download', identificador=identificador, tipo='aquisicao') }}"
-                >
-                    Baixar aquisição (CSV)
-                </a>
-
-                <a
                     class="botao-download"
-                    href="{{ url_for('download', identificador=identificador, tipo='validacao') }}"
+                    href="{{ url_for('download', identificador=identificador, tipo='completa') }}"
                 >
-                    Baixar validação (Excel)
+                    Baixar aquisição completa (ZIP)
                 </a>
+                
             </div>
 
         </div>

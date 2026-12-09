@@ -1,9 +1,17 @@
 from pathlib import Path
 import shutil
 import re
+import sys
 
-# Caminho responsavel pelo armazenamento dos rateios fixos
-PASTA_RATEIOS = Path(__file__).resolve().parent.parent / "Dados" / "Rateios_Fixos"
+# Identifica o diretorio da automacao
+if getattr(sys, "frozen", False):
+    PASTA_BASE = Path(sys.executable).resolve().parent
+else:
+    PASTA_BASE = Path(__file__).resolve().parent.parent
+
+#Diretorio de armazenamento dos rateios fixos
+PASTA_RATEIOS = PASTA_BASE / "Dados" / "Rateios_Fixos"
+
 
 
 # Função responsavel por cadastrar um novo condominio
