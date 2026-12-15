@@ -35,6 +35,10 @@ from Exportacao.salvar_excel import salvar_excel
 from Exportacao.salvar_excel_aleixo import salvar_excel_aleixo
 from Exportacao.salvar_zip import salvar_zip
 
+#Rateios Excel
+from Rateio_Excel.PrimeiroDeMaio.primeiro_de_maio import extrair_primeiro_de_maio
+
+
 # Rateios Fixos
 from Rateio_Fixo.gerenciar_rateios import (
     cadastrar_condominio,
@@ -104,6 +108,16 @@ nomes_condominios = {
     "sierra_andorra": "Sierra Andorra",
     "sol_engenho": "Sol do Engenho",
     "sol_life": "Sol Life"
+}
+
+#Conversores de planilhas excel
+extratores_excel = {
+    "primeiro_de_maio": extrair_primeiro_de_maio
+}
+
+#Nomes dos condominios de rateio Excel
+nomes_condominios_excel = {
+    "primeiro_de_maio": "PrimeiroDeMaio"
 }
 
 @app.route("/", methods=["GET", "POST"])
@@ -523,6 +537,13 @@ def finalizar_rateio_fixo():
 
         try: 
 
+            #Padroniza o nome do arquivo de aquisição
+            competencia = df["Competencia"].iloc[0]
+            mes, ano = competencia.split("/")
+            nomes_condominio = condominio.replace(" ", "_")
+
+            nome_aquisicao = f"aquisicao_{mes}_{ano}_{nomes_condominio}.csv"
+
             #Busca a planilha de referencia
             caminho = buscar_planilha(condominio)
 
@@ -575,8 +596,141 @@ def finalizar_rateio_fixo():
     return send_file(
         arquivo_csv,
         as_attachment=True,
-        download_name=f"{condominio}.csv",
+        download_name=nome_aquisicao,
         mimetype="text/csv"
+    )
+
+#RATEIO EXCEL
+# Rota responsavel pela geração de aquisições por excel
+@app.route("/rateio-excel", methods=["GET", "POST"])
+def rateio_excel():
+
+    if request.method == "POST":
+
+        condominio = request.form.get("condominio")
+        arquivo = request.files.get("arquivo")
+
+        competencia = request.form.get("competencia")
+        vencimento = request.form.get("vencimento")
+
+        try:
+
+            #Valida o condominio selecionado
+            if condominio not in extratores_excel:
+                raise ValueError("Selecione um condominio valido")
+
+            #Valida o arquivo enviado
+            if not arquivo or not arquivo.filename.lower().endswith(".xlsx"):
+                raise ValueError("Selecione uma planilha Excel (.xlsx)")
+
+            #Formata a competencia
+            competencia = datetime.strptime(
+                competencia or "", "%Y-%m"
+            ).strftime("%m/%Y")
+
+            # Formata o vencimento
+            vencimento = datetime.strptime(
+                vencimento or "", "%Y-%m-%d"
+            ).strftime("%d/%m/%Y")
+
+            # Salva temporariamente a planilha
+            with tempfile.TemporaryDirectory() as pasta:
+
+                caminho_excel = Path(pasta) / "rateio.xlsx"
+
+                arquivo.save(caminho_excel)
+
+                #Busca o conversor do condominio
+                extrator = extratores_excel[condominio]
+
+                #Processa a planilha
+                df, total_excel = extrator(
+                    caminho_excel,
+                    competencia,
+                    vencimento
+                )
+
+                #Monta o layout Revo
+                df = montar_layout_revo(df, competencia)
+
+                #Identificador unico da aquisição
+                identificador = str(uuid4())
+
+                #Cria a pasta dos resultados
+                pasta_saida = (
+                    Path(pasta_resultados.name)
+                    / identificador.replace("-", "")
+                )
+
+                pasta_saida.mkdir()
+
+                #Padroniza o nome da aqusição
+                nome_condominio = nomes_condominios_excel[condominio]
+
+                mes, ano = competencia.split("/")
+
+                nome_aquisicao = (
+                    f"aquisicao_{mes}_{ano}_{nome_condominio}"
+                )
+
+                #Caminhos dos arquivos
+                caminho_csv = pasta_saida / f"{nome_aquisicao}.csv"
+
+                caminho_aquisicao_excel = (
+                    pasta_saida / f"{nome_aquisicao}.xlsx"
+                )
+
+                caminho_excel_original = (
+                    pasta_saida / Path(arquivo.filename).name
+                )
+
+                caminho_zip = pasta_saida / "aquisicao.zip"
+
+                #Exportar a aquisição
+                salvar_csv(df, caminho_csv)
+
+                salvar_excel(df, caminho_aquisicao_excel)
+
+                #Copia a planilha original
+                shutil.copy2(
+                    caminho_excel,
+                    caminho_excel_original
+                )
+
+                #Compacta os arquivos
+                salvar_zip(
+                    [
+                        caminho_csv,
+                        caminho_aquisicao_excel,
+                        caminho_excel_original
+                    ],
+                    caminho_zip
+                )
+
+            #Envia os resultados para a tela
+            return render_template(
+                "rateio_excel.html",
+                condominios=nomes_condominios_excel,
+                condominio_selecionado=condominio,
+                competencia_gerada=competencia,
+                vencimento_gerado=vencimento,
+                quantidade_unidades=len(df),
+                total=round(total_excel, 2),
+                identificador=identificador,
+                aprovado=True
+            )
+        
+        except Exception as erro:
+
+            return render_template(
+                "rateio_excel.html",
+                condominios=nomes_condominios_excel,
+                erro=str(erro) 
+            )
+
+    return render_template(
+        "rateio_excel.html",
+        condominios=nomes_condominios_excel
     )
 
 def abrir_navegador():

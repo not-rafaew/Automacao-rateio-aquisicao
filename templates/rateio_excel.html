@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Automação de Condomínios</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <main class="container">
+
+        <div class="cabecalho">
+            <h1>Automação de Condomínios</h1>
+            <p>Selecione o condomínio para processar a planilha</p>
+        </div>
+
+        <!-- Navegação entre os tipos de rateio -->
+        <nav class="navegacao-rateios">
+
+            <a href="{{ url_for('inicio') }}"
+                class="aba-rateio">
+                Rateio Dinâmico
+            </a>
+
+            <a href="{{ url_for('rateio_fixo') }}"
+                class="aba-rateio">
+                Rateio Fixo
+            </a>
+
+            <a href="{{ url_for('rateio_excel') }}"
+                class="aba-rateio ativa">
+                Rateio Excel
+            </a>
+
+        </nav>
+
+        <div class="card">
+
+            {% if erro %}
+                <div class="mensagem-erro">
+                    {{ erro }}
+                </div>
+            {% endif %}
+
+            <form method="POST" enctype="multipart/form-data">
+
+                <!-- Condomínio -->
+                <div class="campo">
+
+                    <label for="condominio">Condomínio</label>
+
+                    <select id="condominio" name="condominio" required>
+
+                        <option value="">Selecione um condomínio</option>
+
+                        {% for chave, nome in condominios.items() %}
+
+                            <option value="{{ chave }}">
+                                {{ nome }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <!-- Vencimento -->
+                <div class="campo">
+
+                    <label for="vencimento">Vencimento</label>
+
+                    <input
+                        type="date"
+                        id="vencimento"
+                        name="vencimento"
+                        required
+                    >
+
+                </div>
+
+                <!-- Competência -->
+                <div class="campo">
+
+                    <label for="competencia">Competência</label>
+
+                    <input
+                        type="month"
+                        id="competencia"
+                        name="competencia"
+                        required
+                    >
+
+                </div>
+
+                <!-- Arquivo Excel -->
+                <div class="campo">
+
+                    <label for="arquivo">Arquivo Excel</label>
+
+                    <input
+                        type="file"
+                        id="arquivo"
+                        name="arquivo"
+                        accept=".xlsx"
+                        required
+                    >
+
+                </div>
+
+                <button type="submit">
+                    Processar arquivo
+                </button>
+
+            </form>
+
+        </div>
+
+    </main>
+
+    <!-- Modal de validação -->
+    {% if identificador is defined %}
+
+        <div class="modal-fundo" id="modalValidacao">
+
+            <div class="modal-validacao">
+
+                <div class="modal-cabecalho">
+
+                    <h2>Resultado da validação</h2>
+
+                    <button
+                        type="button"
+                        class="modal-fechar"
+                        onclick="fecharModal()"
+                    >
+                        &times;
+                    </button>
+
+                </div>
+
+                <p>
+                    Condomínio: {{ condominios[condominio_selecionado] }}
+                </p>
+
+                <p>Competência: {{ competencia_gerada }}</p>
+
+                <p>Vencimento: {{ vencimento_gerado }}</p>
+
+                <div class="tabela-container">
+
+                    <table class="tabela-validacao">
+
+                        <thead>
+
+                            <tr>
+                                <th>Descrição</th>
+                                <th>Resultado</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            <tr>
+                                <td>Quantidade de unidades</td>
+                                <td>{{ quantidade_unidades }}</td>
+                            </tr>
+
+                            <tr>
+                                <td>Total da aquisição</td>
+                                <td>
+                                    R$ {{ "%.2f"|format(total)|replace(".", ",") }}
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td>Validação das despesas</td>
+                                <td class="status-ok">OK</td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="validacao-geral">
+
+                    <strong>Validação geral</strong>
+
+                    {% if aprovado %}
+
+                        <span class="status-ok">
+                            APROVADA
+                        </span>
+
+                    {% else %}
+
+                        <span class="status-erro">
+                            REPROVADA
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+                <div class="modal-botoes">
+
+                    <a
+                        class="botao-download"
+                        href="{{ url_for('download', identificador=identificador, tipo='completa') }}"
+                    >
+                        Baixar aquisição completa (ZIP)
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+</body>
+
+</html>

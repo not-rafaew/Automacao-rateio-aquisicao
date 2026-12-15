@@ -20,8 +20,8 @@ from Exportacao.layout_revo import montar_layout_revo
 from Exportacao.salvar_excel_aleixo import salvar_excel_aleixo
 from pathlib import Path
 
-caminho_pdf = r"C:\Users\guug0\Downloads\SIMULACAO_CONQUISTA_NORTE_NOVEMBRO.pdf"
-df, totais_pdf = extrair_conquista_norte(caminho_pdf)
+caminho_pdf = r"C:\Users\guug0\Downloads\QuadroRateio - 2026-12-09T121211.294.pdf"
+df, totais_pdf = extrair_aurum_oma_noocr(caminho_pdf)
 
 df_revo = montar_layout_revo(
     df,
@@ -41,7 +41,7 @@ print("\nTOTAIS PDF:")
 print(totais_pdf)
 
 
-caminho_saida = Path("Dados") / "Saida" / "Conquista" / "Teste.xlsx"
+caminho_saida = Path("Dados") / "Saida" / "Aurum" / "Teste.xlsx"
 
 salvar_excel(
    df_revo,
