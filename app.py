@@ -39,6 +39,7 @@ from Exportacao.salvar_zip import salvar_zip
 #Rateios Excel
 from Rateio_Excel.PrimeiroDeMaio.primeiro_de_maio import extrair_primeiro_de_maio
 from Rateio_Excel.GildoDeFreitas.gildo_de_freitas import extrair_gildo_de_freitas
+from Rateio_Excel.MarechalHermes.marechal_hermes import extrair_marechal_hermes
 
 
 # Rateios Fixos
@@ -118,12 +119,14 @@ nomes_condominios = {
 extratores_excel = {
     "primeiro_de_maio": extrair_primeiro_de_maio,
     "gildo_de_freitas": extrair_gildo_de_freitas,
+    "marechal_hermes": extrair_marechal_hermes,
 }
 
 #Nomes dos condominios de rateio Excel
 nomes_condominios_excel = {
     "primeiro_de_maio": "PrimeiroDeMaio",
     "gildo_de_freitas": "GildoDeFreitas",
+    "marechal_hermes": "MarechalHermes",
 }
 
 @app.route("/", methods=["GET", "POST"])
