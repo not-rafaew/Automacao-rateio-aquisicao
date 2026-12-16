@@ -26,6 +26,7 @@ from Condominios.Bougainvillea.Bougainvillea import extrair_bougainvillea
 from Condominios.Aurum.Aurum_OMA import extrair_aurum_oma
 from Condominios.Aurum.Aurum_OMA_NOOCR import extrair_aurum_oma_noocr
 from Condominios.Sapucaia.sapucaia import extrair_sapucaia
+from Condominios.Eucalipto.Eucalipto import extrair_eucalipto
 
 from Exportacao.layout_revo import montar_layout_revo
 from Exportacao.validacao import gerar_validacao
@@ -37,6 +38,7 @@ from Exportacao.salvar_zip import salvar_zip
 
 #Rateios Excel
 from Rateio_Excel.PrimeiroDeMaio.primeiro_de_maio import extrair_primeiro_de_maio
+from Rateio_Excel.GildoDeFreitas.gildo_de_freitas import extrair_gildo_de_freitas
 
 
 # Rateios Fixos
@@ -87,7 +89,8 @@ extratores = {
     "bougainvillea": extrair_bougainvillea,
     "aurum_oma": extrair_aurum_oma,
     "aurum_oma_noocr": extrair_aurum_oma_noocr,
-    "sapucaia": extrair_sapucaia
+    "sapucaia": extrair_sapucaia,
+    "eucalipto": extrair_eucalipto
 }
 
 # Nomes dos condominios para exportação
@@ -107,17 +110,20 @@ nomes_condominios = {
     "sapucaia": "Sapucaia",
     "sierra_andorra": "Sierra Andorra",
     "sol_engenho": "Sol do Engenho",
-    "sol_life": "Sol Life"
+    "sol_life": "Sol Life",
+    "eucalipto": "Reserva dos Eucaliptos II",
 }
 
 #Conversores de planilhas excel
 extratores_excel = {
-    "primeiro_de_maio": extrair_primeiro_de_maio
+    "primeiro_de_maio": extrair_primeiro_de_maio,
+    "gildo_de_freitas": extrair_gildo_de_freitas,
 }
 
 #Nomes dos condominios de rateio Excel
 nomes_condominios_excel = {
-    "primeiro_de_maio": "PrimeiroDeMaio"
+    "primeiro_de_maio": "PrimeiroDeMaio",
+    "gildo_de_freitas": "GildoDeFreitas",
 }
 
 @app.route("/", methods=["GET", "POST"])

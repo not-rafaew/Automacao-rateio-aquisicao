@@ -15,13 +15,14 @@ from Condominios.Esplendor.Esplendor import extrair_esplendor
 from Condominios.Bougainvillea.Bougainvillea import extrair_bougainvillea
 from Condominios.Sapucaia.sapucaia import extrair_sapucaia
 from Condominios.Conquista.conquista import extrair_conquista_norte
+from Condominios.Eucalipto.Eucalipto import extrair_eucalipto
 from Exportacao.salvar_excel import salvar_excel
 from Exportacao.layout_revo import montar_layout_revo
 from Exportacao.salvar_excel_aleixo import salvar_excel_aleixo
 from pathlib import Path
 
-caminho_pdf = r"C:\Users\guug0\Downloads\QuadroRateio - 2026-12-09T121211.294.pdf"
-df, totais_pdf = extrair_aurum_oma_noocr(caminho_pdf)
+caminho_pdf = r"C:\Users\guug0\OneDrive\Desktop\Rateio - Eucaliptos\Resumo de Boletos de Condomínio.pdf"
+df, totais_pdf = extrair_eucalipto(caminho_pdf)
 
 df_revo = montar_layout_revo(
     df,
@@ -41,7 +42,7 @@ print("\nTOTAIS PDF:")
 print(totais_pdf)
 
 
-caminho_saida = Path("Dados") / "Saida" / "Aurum" / "Teste.xlsx"
+caminho_saida = Path("Dados") / "Saida" / "Eucalipto" / "Teste.xlsx"
 
 salvar_excel(
    df_revo,
