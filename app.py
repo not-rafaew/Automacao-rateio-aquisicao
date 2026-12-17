@@ -40,6 +40,8 @@ from Exportacao.salvar_zip import salvar_zip
 from Rateio_Excel.PrimeiroDeMaio.primeiro_de_maio import extrair_primeiro_de_maio
 from Rateio_Excel.GildoDeFreitas.gildo_de_freitas import extrair_gildo_de_freitas
 from Rateio_Excel.MarechalHermes.marechal_hermes import extrair_marechal_hermes
+from Rateio_Excel.NovolarMoinho.novolar_moinho import extrair_novolar_moinho
+from Rateio_Excel.NovolarMoinho.salvar_csv_novolar import salvar_csv_novolar
 
 
 # Rateios Fixos
@@ -120,6 +122,7 @@ extratores_excel = {
     "primeiro_de_maio": extrair_primeiro_de_maio,
     "gildo_de_freitas": extrair_gildo_de_freitas,
     "marechal_hermes": extrair_marechal_hermes,
+    "novolar_moinho": extrair_novolar_moinho,
 }
 
 #Nomes dos condominios de rateio Excel
@@ -127,6 +130,7 @@ nomes_condominios_excel = {
     "primeiro_de_maio": "PrimeiroDeMaio",
     "gildo_de_freitas": "GildoDeFreitas",
     "marechal_hermes": "MarechalHermes",
+    "novolar_moinho": "NovolarMoinho",
 }
 
 @app.route("/", methods=["GET", "POST"])
@@ -696,7 +700,13 @@ def rateio_excel():
                 caminho_zip = pasta_saida / "aquisicao.zip"
 
                 #Exportar a aquisição
-                salvar_csv(df, caminho_csv)
+                if condominio == "novolar_moinho":
+
+                    salvar_csv_novolar(df, caminho_csv)
+
+                else:
+
+                    salvar_csv(df, caminho_csv)
 
                 salvar_excel(df, caminho_aquisicao_excel)
 
