@@ -1,10 +1,10 @@
-from flask import Flask, render_template, request, send_file
+from flask import Flask, render_template, request, send_file, jsonify, url_for
 import tempfile
 from pathlib import Path
 import webbrowser
 import threading
 from datetime import datetime
-from uuid import uuid4
+from uuid import uuid4, UUID
 from hashlib import sha256
 from io import BytesIO
 import shutil
@@ -67,11 +67,30 @@ from Rateio_Fixo.rateio_fixo import (
     higienizar_planilha
 )
 
+# Rateios por Fração
+from Rateio_Fracao.gerenciar_fracoes import (
+    cadastrar_condominio as cadastrar_condominio_fracao,
+    listar_condominios as listar_condominios_fracao,
+    buscar_planilha as buscar_planilha_fracao,
+    carregar_despesas_condominio,
+    salvar_configuracoes,
+    obter_quantidade_unidades,
+)
+
+from Rateio_Fracao.rateio_fracao import (
+    executar_rateio_fracao,
+    preparar_exportacao,
+    consolidar_totais
+)
+
 app = Flask(__name__)
 pasta_resultados = tempfile.TemporaryDirectory()
 
 #armazena temporariamente as aquisições fixas geradas
 aquisicoes_fixas = {}
+
+#Armazena temporariamente as aquisições por fração geradas
+aquisicoes_fracoes = {}
 
 #Impede duas finalizações simultaneas
 bloqueio_rateio = threading.Lock()
@@ -751,6 +770,236 @@ def rateio_excel():
         "rateio_excel.html",
         condominios=nomes_condominios_excel
     )
+
+#RATEIO POR FRAÇÃO
+#Rota responsavel pela tela de rateios por fração
+@app.route("/rateio-fracao")
+def rateio_fracao():
+
+    return render_template(
+        "rateio_fracao.html",
+        condominios=listar_condominios_fracao()
+    )
+
+@app.route("/rateio-fracao/cadastrar", methods=["POST"])
+def cadastrar_rateio_fracao():
+
+    #Recebe os dados enviados pelo formulario
+    nome = request.form.get("nome", "").strip()
+    arquivo = request.files.get("arquivo")
+
+    try:
+
+        #Valida o nome do condominio
+        if not nome or not re.fullmatch(r"[\w -]+", nome):
+            raise ValueError("Nome do condominio invalido")
+
+        #Valida o arquivo enviado
+        if not arquivo or not arquivo.filename.lower().endswith(".xlsx"):
+            raise ValueError("Seleciona uma planilha Excel (.xlsx)")
+
+        #Cria uma pasta temporaria para receber a planilha
+        with tempfile.TemporaryDirectory() as pasta:
+
+            caminho_excel = Path(pasta) / "referencia.xlsx"
+
+            #Salva temporariamente o arquivo enviado
+            arquivo.save(caminho_excel)
+
+            #Valida e cadastra o condominio
+            cadastrado = cadastrar_condominio_fracao(
+                nome,
+                caminho_excel
+            )
+
+            #Verifica se o cadastro foi realizado
+            if not cadastrado:
+                raise ValueError(
+                    "Não foi possivel cadastrar o condomínio. "
+                    "Verifique se ele já está cadastrado."
+                )
+
+    #Trata os erros durante o cadastro
+    except Exception as erro:
+
+        return render_template(
+            "rateio_fracao.html",
+            condominios=listar_condominios_fracao(),
+            erro=str(erro)
+        )
+
+    #Retorna a pagina com os condominios atualizados
+    return render_template(
+        "rateio_fracao.html",
+        condominios=listar_condominios_fracao(),
+        sucesso="Condomínio cadastrado com sucesso!"
+    )
+
+#Rota responsavel pelo carregamento das despesas do condominio
+@app.route("/rateio-fracao/despesas/<condominio>", methods=["GET"])
+def carregar_despesas_fracao(condominio):
+
+    try:
+
+        #Carrega as despesas e os tipos de rateio do condominio
+        despesas = carregar_despesas_condominio(condominio)
+
+        #Obtem a quantidade de unidades do condominio
+        quantidade_unidades = obter_quantidade_unidades(condominio)
+
+        #Retorna as despesas em formato JSON
+        return jsonify({
+            "despesas": despesas,
+            "quantidade_unidades": quantidade_unidades
+        })
+
+    #Trata os erros durante o carregamento
+    except Exception as erro:
+
+        #Retorna a mensagem de erro da operação
+        return jsonify({"erro": str(erro)}), 400
+
+# Rota responsavel por processar a aquisição por fração
+@app.route("/rateio-fracao/processar", methods=["POST"])
+def processar_rateio_fracao():
+
+    try:
+
+        #Recebe os dados enviados pelo JavaScript
+        dados = request.get_json()
+
+        #Captura as informações da aquisição
+        condominio = dados.get("condominio")
+        vencimento = dados.get("vencimento")
+        competencia = dados.get("competencia")
+        despesas = dados.get("despesas")
+
+        #Localiza a planilha de referencia
+        caminho_excel = buscar_planilha_fracao(condominio)
+
+        #Valida a existencia do condominio
+        if caminho_excel is None: 
+            raise ValueError("Condominio não encontrado")
+
+        #Valida e converte o vencimento para o padrão brasileiro
+        vencimento = datetime.strptime(
+            vencimento, "%Y-%m-%d"
+        ).strftime("%d/%m/%Y")
+
+        #Valida e converte a competencia para o padrão da aquisição
+        competencia = datetime.strptime(
+            competencia, "%Y-%m"
+        ).strftime("%m/%Y")
+
+        # Executa o motor de calculo do rateio por fração
+        df, validacao = executar_rateio_fracao(
+            caminho_excel,
+            despesas,
+            vencimento,
+            competencia
+        )
+
+        #Consolida os totais financeiros da aquisição
+        resumo = consolidar_totais(validacao)
+
+        #Gera um identificador unico para a aquisição processada
+        identificador = uuid4().hex
+
+        #Armazena temporariamente os resultados da aquisição
+        aquisicoes_fracoes[identificador] = {
+            "Condominio": condominio,
+            "DataFrame": df,
+            "Validacao": validacao,
+            "Despesas": despesas,
+            "Resumo": resumo
+        }
+
+        #Retorno temporario para teste
+        return jsonify({
+            "sucesso": True,
+            "identificador": identificador,
+            "quantidade_unidades": len(df),
+            "validacao": validacao.to_dict(orient="records"),
+            "resumo": resumo
+        })
+
+    except Exception as erro:
+
+        return jsonify({
+            "erro": str(erro)
+        }), 400
+
+#Recebe a solicitação de finalização da aquisição por fração
+@app.route("/rateio-fracao/finalizar", methods=["POST"])
+def finalizar_rateio_fracao():
+
+    try:
+
+        #Recebe o identificador enviado pelo JavaScript
+        dados = request.get_json()
+        identificador = dados.get("identificador")
+
+        if not identificador:
+            raise ValueError("Identificador não informado")
+
+        #Impede finalizações simultaneas
+        with bloqueio_rateio:
+
+            #Recupera a aquisição armazenada
+            aquisicao = aquisicoes_fracoes.get(identificador)
+
+            if aquisicao is None:
+                raise ValueError(
+                    "Aquisição não encontrada ou expirada"
+                )
+
+            #Recupera os dados conferidos
+            condominio = aquisicao["Condominio"]
+            df = aquisicao["DataFrame"]
+            despesas = aquisicao["Despesas"]
+
+            #Prepara os DataFrames para exportação
+            df_excel, df_csv = preparar_exportacao(df)
+
+            #Cria a pasta temporaria da aquisição
+            pasta_saida = Path(pasta_resultados.name) / identificador
+            pasta_saida.mkdir(parents=True, exist_ok=True)
+
+            #Define os caminhos dos arquivos
+            caminho_excel = pasta_saida / "aquisicao.xlsx"
+            caminho_csv = pasta_saida / "aquisicao.csv"
+            caminho_zip = pasta_saida / "aquisicao.zip"
+
+            #Exportar os arquivos
+            salvar_excel(df_excel, caminho_excel)
+            salvar_csv(df_csv, caminho_csv)
+
+            #Compacta os arquivos da aquisição
+            salvar_zip(
+                [caminho_excel, caminho_csv],
+                caminho_zip
+            )
+
+            #Atualiza as configurações do condominio
+            salvar_configuracoes(condominio, despesas)
+
+            #Remvove a aquisição após a finalização bem-sucedida
+            aquisicoes_fracoes.pop(identificador, None)
+
+        #Retorna os dados da aquisições finalizada
+        return jsonify({
+            "sucesso": True,
+            "identificador": identificador,
+            "identificador_download": str(UUID(identificador)),
+            "condominio": condominio,
+            "quantidade_unidades": len(df),
+            "quantidade_despesas": len(despesas)
+        })
+    except Exception as erro:
+
+        return jsonify({
+            "erro": str(erro)
+        }), 400
 
 def abrir_navegador():
     webbrowser.open("http://127.0.0.1:5000")

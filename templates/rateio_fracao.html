@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Automação de Condomínios</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <main class="container">
+
+        <div class="cabecalho">
+            <h1>Automação de Condomínios</h1>
+            <p>Gerencie as aquisições por fração ideal</p>
+        </div>
+
+        <!-- Navegação entre os tipos de rateio -->
+        <nav class="navegacao-rateios">
+
+            <a href="{{ url_for('inicio') }}"
+               class="aba-rateio">
+                Rateio Dinâmico
+            </a>
+
+            <a href="{{ url_for('rateio_fixo') }}"
+               class="aba-rateio">
+                Rateio Fixo
+            </a>
+
+            <a href="{{ url_for('rateio_excel') }}"
+               class="aba-rateio">
+                Rateio Excel
+            </a>
+
+            <a href="{{ url_for('rateio_fracao') }}"
+               class="aba-rateio ativa">
+                Rateio por Fração
+            </a>
+
+        </nav>
+
+        <div class="card card-fracao">
+
+            <div class="cabecalho-fixo">
+
+                <h2>Aquisição por fração</h2>
+
+                <button
+                    type="button"
+                    class="botao-secundario"
+                    onclick="abrirModalCadastro()"
+                >
+                    + Cadastrar condomínio
+                </button>
+
+            </div>
+
+            <!-- Mensagens do sistema -->
+            {% if erro %}
+                <div class="mensagem-erro">
+                    {{ erro }}
+                </div>
+            {% endif %}
+
+            {% if sucesso %}
+                <div class="mensagem-sucesso">
+                    {{ sucesso }}
+                </div>
+            {% endif %}
+
+            <!-- Condomínios cadastrados -->
+            <div class="campo">
+
+                <label for="condominio">Condomínio</label>
+
+                <select
+                    id="condominio"
+                    name="condominio"
+                    required
+                >
+
+                    <option value="">
+                        Selecione um condomínio
+                    </option>
+
+                    {% for condominio in condominios %}
+
+                        <option value="{{ condominio }}">
+                            {{ condominio.replace("_", " ") }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <!-- Vencimento -->
+            <div class="campo">
+
+                <label for="vencimento">Vencimento</label>
+
+                <input
+                    type="date"
+                    id="vencimento"
+                    name="vencimento"
+                    required
+                >
+
+            </div>
+
+            <!-- Competência -->
+            <div class="campo">
+
+                <label for="competencia">Competência</label>
+
+                <input
+                    type="month"
+                    id="competencia"
+                    name="competencia"
+                    required
+                >
+
+            </div>
+            
+            <!-- Cabeçalho das despesas -->
+            <h3 class="titulo-despesas">Despesas da aquisição</h3>
+
+            <div class="cabecalho-despesas">
+                <span>Nome da despesa</span>
+                <span>Tipo de rateio</span>
+                <span>Valor (R$)</span>
+                <span></span>
+            </div>
+
+            <!-- Despesas carregadas dinamicamente -->
+            <div id="listaDespesas"></div>
+
+            <!-- Botão para adicionar novas despesas -->
+             <button
+                type="button"
+                id="adicionarDespesa"
+                class="botao-secundario"
+            >
+                +Adicionar despesa
+        </button>
+
+        <!-- Resumo financeiro da aquisição -->
+        <div class="resumo-fracao">
+
+            <span id="quantidadeUnidadesExibida">
+                Quantidade de unidades: 0
+            </span>
+
+            <span>Total informado da aquisição</span>
+
+            <strong id="totalDespesas">
+                R$ 0,00
+            </strong>
+
+        </div>
+
+        <!-- Botão para processar a aquisição -->
+        <button
+            type="button"
+            id="gerarAquisicaoFracao"
+        >
+            Gerar aquisição
+        </button>
+        
+        </div>
+
+    </main>
+
+    <!-- Modal de cadastro de condominios -->
+     <div
+     class="modal-fundo"
+     id="modalCadastro"
+     style="display: none;"
+    >
+
+    <div class="modal-validacao modal-cadastro">
+
+        <div class="modal-cabecalho">
+
+            <h2>Cadastrar condomínio</h2>
+
+            <button
+                type="button"
+                class="modal-fechar"
+                onclick="fecharModalCadastro()"
+            >
+                &times;
+            </button>
+
+        </div>
+
+        <p>
+            Selecione uma aquisição de referência
+            contendo as frações das unidades.
+        </p>
+
+        <form
+            method="POST"
+            action="{{ url_for('cadastrar_rateio_fracao') }}"
+            enctype="multipart/form-data"
+        >
+
+            <!-- Nome do condominio -->
+            <div class="campo">
+
+                <label for="nomeCadastro">
+                    Nome do condomínio
+                </label>
+
+                <input
+                    type="text"
+                    id="nomeCadastro"
+                    name="nome"
+                    placeholder="Ex.: Residencial Reino Unido II"
+                    required
+                >
+
+            </div>
+
+            <!-- Planilha de referencia -->
+            <div class="campo">
+
+                <label for="arquivoCadastro">
+                    Planilha de referência
+                </label>
+
+                <input
+                    type="file"
+                    id="arquivoCadastro"
+                    name="arquivo"
+                    accept=".xlsx"
+                    required
+                >
+
+            </div>
+
+            <button type="submit">
+                Cadastrar condomínio
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+    <!-- Modal de conferencia da aquisição por fração -->
+<div
+    class="modal-fundo"
+    id="modalConferenciaFracao"
+    style="display: none;"
+>
+
+    <div class="modal-validacao modal-fracao">
+
+        <!-- Cabeçalho do modal -->
+        <div class="modal-cabecalho">
+
+            <h2>Conferência da aquisição</h2>
+
+            <button
+                type="button"
+                class="modal-fechar"
+                id="fecharConferenciaFracao"
+            >
+                &times;
+            </button>
+
+        </div>
+
+        <!-- Identificação do condominio -->
+        <p id="condominioConferenciaFracao"></p>
+
+        <!-- Resumo financeiro da aquisição -->
+        <div class="resumo-conferencia-fracao">
+
+            <div>
+                <span>Total informado</span>
+                <strong id="totalInformadoFracao">
+                    R$ 0,00
+                </strong>
+            </div>
+
+            <div>
+                <span>Total calculado</span>
+                <strong id="totalCalculadoFracao">
+                    R$ 0,00
+                </strong>
+            </div>
+
+            <div>
+                <span>Diferença geral</span>
+                <strong id="diferencaGeralFracao">
+                    R$ 0,00
+                </strong>
+            </div>
+
+        </div>
+
+        <!-- Tabela de conferencia das despesas -->
+        <div class="tabela-conferencia-fracao">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Despesa</th>
+                        <th>Informado</th>
+                        <th>Calculado</th>
+                        <th>Diferença</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <!-- Linhas preenchidas dinamicamente pelo JavaScript -->
+                <tbody id="tabelaValidacaoFracao"></tbody>
+
+            </table>
+
+        </div>
+
+        <!-- Mensagem referente ao resultado da validação -->
+        <div id="mensagemValidacaoFracao"></div>
+
+        <!-- Botões de ação -->
+        <div class="acoes-conferencia-fracao">
+
+            <button
+                type="button"
+                class="botao-secundario"
+                id="voltarEditarFracao"
+            >
+                Voltar e editar
+            </button>
+
+            <button
+                type="button"
+                id="finalizarAquisicaoFracao"
+            >
+                Finalizar aquisição
+            </button>
+
+        </div>
+
+    </div>
+
+
+</div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/rateio_fracao.js') }}"></script>
+
+</body>
+
+</html>

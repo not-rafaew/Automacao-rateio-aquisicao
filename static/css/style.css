@@ -499,3 +499,347 @@ button[type="submit"]:disabled {
 
     font-size: 14px;
 }
+
+/* ======================================== */
+/* RATEIO POR FRAÇÃO                        */
+/* ======================================== */
+
+/* Recipiente das despesas */
+#listaDespesas {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    margin-top: 0;
+    margin-bottom: 16px;
+}
+
+/* Organização dos campos de cada despesa */
+.linha-despesa,
+.cabecalho-despesas {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.8fr) 36px;
+
+    align-items: center;
+    gap: 8px;
+}
+
+/* Campos das despesas */
+.linha-despesa input,
+.linha-despesa select {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+
+    padding: 0 10px;
+
+    background: #102a46;
+    color: #ffffff;
+
+    border: 1px solid #34597d;
+    border-radius: 8px;
+
+    font-size: 13px;
+    font-family: inherit;
+
+    outline: none;
+    color-scheme: dark;
+
+    transition: 0.2s;
+}
+
+/* Destaque do campo selecionado */
+.linha-despesa input:focus,
+.linha-despesa select:focus {
+    border-color: #168bff;
+}
+
+/* Texto de preenchimento */
+.linha-despesa input::placeholder {
+    color: #8296ad;
+}
+
+/* Alinhamento dos valores monetários */
+.valor-despesa {
+    text-align: right;
+}
+
+/* Botão de remover despesa */
+.remover-despesa {
+    width: 36px;
+    height: 42px;
+
+    background: rgba(255, 76, 76, 0.08);
+    color: #ff8a8a;
+
+    border: 1px solid rgba(255, 76, 76, 0.35);
+    border-radius: 8px;
+
+    font-size: 22px;
+
+    cursor: pointer;
+    transition: 0.2s;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Destaque ao passar o mouse */
+.remover-despesa:hover {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+/* Botão de adicionar despesas */
+#adicionarDespesa {
+    width: 100%;
+}
+
+/* Espaçamento entre os campos principais */
+.card-fracao .campo {
+    margin-bottom: 24px;
+}
+
+/* Título da seção de despesas */
+.titulo-despesas {
+    font-size: 17px;
+    font-weight: 600;
+
+    margin-top: 28px;
+    margin-bottom: 16px;
+}
+
+/* Identificação das colunas */
+.cabecalho-despesas {
+    color: #b8c5d6;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    margin-bottom: 8px;
+}
+
+/* Resumo financeiro do rateio por fração */
+.resumo-fracao {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    background: #102a46;
+
+    border: 1px solid #34597d;
+    border-left: 4px solid #168bff;
+    border-radius: 8px;
+
+    padding: 20px;
+    margin-top: 24px;
+}
+
+.resumo-fracao span {
+    color: #b8c5d6;
+    font-size: 14px;
+}
+
+#totalDespesas {
+    color: #168bff;
+    font-size: 28px;
+    font-weight: 600;
+}
+
+/* Botão de processamento do rateio por fração */
+#gerarAquisicaoFracao {
+    width: 100%;
+    margin-top: 24px;
+}
+
+/* Modal de conferencia do rateio por fração */
+.modal-fracao {
+    width: 900px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+/* Identificação do condominio */
+#condominioConferenciaFracao {
+    color: #b8c5d6;
+    font-size: 14px;
+    margin-bottom: 24px;
+}
+
+/* Resumo financeiro da aquisição */
+.resumo-conferencia-fracao {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+/* Cartões individuais do resumo financeiro */
+.resumo-conferencia-fracao > div {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #102a46;
+    border: 1px solid #34597d;
+    border-radius: 10px;
+    padding: 18px;
+}
+
+.resumo-conferencia-fracao span {
+    color: #b8c5d6;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.resumo-conferencia-fracao strong {
+    color: #ffffff;
+    font-size: 22px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Recipiente da tabela de conferencia */
+.tabela-conferencia-fracao {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #34597d;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+/* Estrutura da tabela */
+.tabela-conferencia-fracao table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+/* Cabeçalho da tabela */
+.tabela-conferencia-fracao th {
+    background: #102a46;
+    color: #b8c5d6;
+    padding: 14px 12px;
+    text-align: left;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Celulas da tabela */
+.tabela-conferencia-fracao td {
+    padding: 14px 12px;
+    border-top: 1px solid #1e3a5a;
+    color: #ffffff;
+}
+
+/* Alinhamento dos valores monetarios */
+.tabela-conferencia-fracao th:nth-child(2),
+.tabela-conferencia-fracao th:nth-child(3),
+.tabela-conferencia-fracao th:nth-child(4),
+.tabela-conferencia-fracao td:nth-child(2),
+.tabela-conferencia-fracao td:nth-child(3),
+.tabela-conferencia-fracao td:nth-child(4) {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Destaque ao passar o mouse sobre uma despesa */
+.tabela-conferencia-fracao tbody tr:hover {
+    background: #102a46;
+}
+
+/* Validação sem diferença */
+.modal-fracao .validacao-sem-diferenca {
+    color: #4ade80;
+}
+
+/* Validação com possivel arredondamento */
+.modal-fracao .validacao-arredondamento {
+    color: #facc15;
+}
+
+/* Validação que exige conferencia */
+.modal-fracao .validacao-verificar {
+    color: #f87171;
+}
+
+/* Mensagem geral da validação */
+#mensagemValidacaoFracao {
+    padding: 14px 16px;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 24px;
+}
+
+#mensagemValidacaoFracao.validacao-sem-diferenca {
+    background: rgba(74, 222, 128, 0.06);
+}
+
+#mensagemValidacaoFracao.validacao-arredondamento {
+    background: rgba(250, 204, 21, 0.06);
+}
+
+#mensagemValidacaoFracao.validacao-verificar {
+    background: rgba(248, 113, 113, 0.06);
+}
+
+/* Recipiente dos botões de conferencia */
+.acoes-conferencia-fracao {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.acoes-conferencia-fracao button {
+    min-width: 160px;
+    padding: 14px 20px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Botões principais do rateio por fração */
+#finalizarAquisicaoFracao,
+#gerarAquisicaoFracao {
+    background: #168bff;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 14px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+#finalizarAquisicaoFracao:hover,
+#gerarAquisicaoFracao:hover {
+    background: #0875df;
+}
+
+/* Adaptação para telas menores */
+@media (max-width: 700px) {
+
+    .resumo-conferencia-fracao {
+        grid-template-columns: 1fr;
+    }
+
+    .acoes-conferencia-fracao {
+        flex-direction: column;
+    }
+
+    .acoes-conferencia-fracao button {
+        width: 100%;
+    }
+
+}
+
+/* Personalização da barra de rolagem do modal */
+.modal-fracao {
+    scrollbar-width: thin;
+    scrollbar-color: #34597d #0d223a;
+}
