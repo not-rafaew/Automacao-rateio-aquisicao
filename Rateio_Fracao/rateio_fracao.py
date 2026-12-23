@@ -21,7 +21,13 @@ def higienizar_planilha(df):
     df = df.copy()
 
     #Remove espaços dos nomes das colunas
-    df.columns = df.columns.str.strip()
+    df.columns = df.columns.map(
+        lambda coluna: str(coluna).strip()
+    )
+
+    #Impede a existencia de colunas duplicadas
+    if not df.columns.is_unique:
+        raise ValueError("Existem colunas duplicadas na planilha")
 
     #Verifica se existem as colunas obrigatorias
     colunas_obrigatorias = [
@@ -65,30 +71,36 @@ def validar_fracoes(df):
 
         raise ValueError("Existem unidades duplicadas")
 
-    #Converte as frações para Decimal
-    fracoes = df["Fração"].apply(
-        lambda valor: Decimal(str(valor))
-    )
+    #Converte as frações para Decimal , preservando a precisão
+    try:
+        fracoes = df["Fração"].apply(
+            lambda valor: Decimal(str(valor))
+        )
+    except (InvalidOperation, ValueError):
+        raise ValueError("Existem frações invalidas")
 
-    #Verifica se existem frações invalidas
+    #Bloqueia frações individuais invalidas
     if any(
         not fracao.is_finite() or fracao <= 0 or fracao > 1
         for fracao in fracoes
     ):
-
         raise ValueError("Existem frações invalidas")
 
-    #Calcula a soma das frações
+    #Calcula a soma e a diferença em relação ao valor esperado
     total_fracoes = sum(fracoes)
+    diferenca = total_fracoes - Decimal("1")
+    tolerancia = Decimal("0.000001")
 
-    #Verifica se a soma corresponde a 100%
-    if abs(total_fracoes - Decimal("1")) > Decimal("0.000001"):
+    #Identifica divergencias sem interromper a execução
+    possui_aviso = abs(diferenca) > tolerancia
 
-        raise ValueError(
-            f"Soma das frações invalida: {total_fracoes}"
-        )
+    #Retorna as informações da validação
+    return {
+        "total_fracoes": total_fracoes,
+        "diferenca": diferenca,
+        "possui_aviso": possui_aviso
+    }
 
-    return True
 
 # Função responsavel por identificar as despesas
 def identificar_despesas(df):
@@ -268,56 +280,94 @@ def validar_totais(df, despesas):
 
     validacao = []
 
+    #Calcula a soma das frações ideais cadastradas
+    total_fracoes = sum(
+        df["Fração"].apply(
+            lambda valor: Decimal(str(valor))
+        )
+    )
+
+    #Percorre todas as despesas da aquisição
     for nome, dados in despesas.items():
 
         valor_informado = Decimal(str(dados["valor"]))
         tipo_rateio = dados["tipo"]
 
-        #Se for fixo, calcula o total esperado
+        #Consolida o valor informado quando o rateio
+        #utilia um valor fixo por unidade
         if tipo_rateio == "fixo":
+            valor_informado= valor_informado * len(df)
 
-            valor_informado = valor_informado * len(df)
-
-        #Soma os valores calculados
+        #Soma os valores calculados para as unidades
         valor_calculado = df[nome].sum()
 
-        #Calcula a diferença
+        #Determina o valor esperado antes do arredondamento
+        if tipo_rateio == "fracao":
+            valor_esperado = valor_informado * total_fracoes
+        else:
+            valor_esperado = valor_informado
+
+        #Calcula a difrença financeira total
         diferenca = valor_calculado - valor_informado
 
+        #Identifica a diferença causada pelas frações
+        diferenca_fracoes = valor_esperado - valor_informado
+
+        #identifica a diferença residual do calculo
+        diferenca_residual = valor_calculado - valor_esperado
+
+        #Armaena as informações da validação
         validacao.append({
             "Despesa": nome,
             "Valor Informado": valor_informado,
             "Valor Calculado": valor_calculado,
-            "Diferença": diferenca
+            "Diferença": diferenca,
+            "Valor Esperado": valor_esperado,
+            "Diferença Frações": diferenca_fracoes,
+            "Diferença Residual": diferenca_residual
         })
 
     return pd.DataFrame(validacao)
 
-#Função responsavel por classificar as diferenças
+# Classifica as diferenças financeiras considerando
+# as frações ideais e o limite de arredondamento.
 def classificar_diferencas(validacao, quantidade_unidades):
 
     validacao = validacao.copy()
 
-    #Calcula o limite teorico de arredondamento
+    # Calcula o limite teórico de arredondamento.
     limite = Decimal("0.005") * quantidade_unidades
 
     status = []
 
-    #Percorre as diferenças de cada despesa
-    for diferenca in validacao["Diferença"]:
+    # Percorre as informações financeiras de cada despesa.
+    for _, despesa in validacao.iterrows():
 
-        if diferenca == 0:
+        diferenca = despesa["Diferença"]
+        diferenca_fracoes = despesa["Diferença Frações"]
+        diferenca_residual = despesa["Diferença Residual"]
+
+        # Prioriza possíveis erros de cálculo.
+        if abs(diferenca_residual) > limite:
+
+            status.append("Verificar diferença")
+
+        # Identifica diferenças causadas pelas frações.
+        elif diferenca_fracoes != 0:
+
+            status.append("Divergência nas frações")
+
+        # Identifica despesas sem diferença financeira.
+        elif diferenca == 0:
 
             status.append("Sem diferença")
 
-        elif abs(diferenca) <= limite:
+        # Identifica possíveis diferenças de arredondamento.
+        else:
 
             status.append("Possivel arredondamento")
 
-        else:
-            status.append("Verificar diferença")
-
-    #Adiciona as informações na validação
+    # Adiciona os resultados ao DataFrame de validação.
     validacao["Limite"] = limite
     validacao["Status"] = status
 
@@ -441,61 +491,20 @@ def consolidar_totais(validacao):
         "diferenca_geral": diferenca_geral
     }
 
-# Teste da automação
 if __name__ == "__main__":
 
-    caminho_excel = (
-        "Dados/Entrada/"
-        "Aquisição - Dezembro-26 - Residencial Reino Unido II.xlsx"
-    )
+    caminho_excel = "Dados/Entrada/Aquisição - Janeiro-27 - Residencial Riviera.xlsx"
 
-    # Define as despesas utilizadas no teste
-    despesas = {
-        "Cota do mês": {
-            "valor": "81950",
-            "tipo": "fracao"
-        },
-        "Água": {
-            "valor": "17500",
-            "tipo": "fracao"
-        },
-        "Energia Elétrica": {
-            "valor": "5200",
-            "tipo": "fracao"
-        },
-        "Fundo Reserva": {
-            "valor": "5246.50",
-            "tipo": "fracao"
-        },
-        "Garantidora": {
-            "valor": "6489.40",
-            "tipo": "fracao"
-        },
-        "Tarifa Bancária": {
-            "valor": "280",
-            "tipo": "igualitario"
-        }
-    }
+    df = ler_planilha(caminho_excel)
 
-    # Executa o processamento completo da aquisição
-    df, validacao = executar_rateio_fracao(
-        caminho_excel,
-        despesas,
-        "10/12/2026",
-        "12/2026"
-    )
+    # Testa a planilha original.
+    df = higienizar_planilha(df)
 
-    # Consolida os totais financeiros
-    resumo = consolidar_totais(validacao)
+    print("Planilha original aprovada!")
 
-    # Exibe os resultados da validação
-    print("\nVALIDAÇÃO DAS DESPESAS")
-    print(validacao.to_string(index=False))
+    # Simula uma coluna duplicada após a higienização.
+    df[" Água "] = df["Água"]
 
-    # Exibe o resumo financeiro consolidado
-    print("\nRESUMO FINANCEIRO DA AQUISIÇÃO")
-    print("Quantidade de unidades:", len(df))
-    print("Total informado:", resumo["total_informado"])
-    print("Total calculado:", resumo["total_calculado"])
-    print("Diferença geral:", resumo["diferenca_geral"])
+    print("\nTestando colunas duplicadas:")
 
+    df = higienizar_planilha(df)

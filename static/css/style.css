@@ -843,3 +843,34 @@ button[type="submit"]:disabled {
     scrollbar-width: thin;
     scrollbar-color: #34597d #0d223a;
 }
+
+/* Aviso de divergência nas frações ideais */
+.aviso-fracoes {
+    background-color: rgba(250, 204, 21, 0.08);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    border-left: 4px solid #facc15;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+    color: #facc15;
+}
+
+/* Título do aviso */
+.aviso-fracoes strong {
+    display: block;
+    font-size: 16px;
+    margin-bottom: 12px;
+}
+
+/* Informações da validação */
+.aviso-fracoes p {
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 6px 0;
+}
+
+/* Mensagem explicativa */
+.aviso-fracoes p:last-child {
+    color: #b8c5d6;
+    margin-top: 12px;
+}

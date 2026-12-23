@@ -47,14 +47,20 @@ def cadastrar_condominio(nome_condominio, caminho_excel):
     # Realiza a leitura e validação da planilha
     df = ler_planilha(caminho_excel)
     df = higienizar_planilha(df)
-    validar_fracoes(df)
+
+    #Captura as informações da validação
+    validacao = validar_fracoes(df)
 
     #Armazena a planilha original apos as validações
     shutil.copy2(caminho_excel, caminho_destino)
 
     print("Condominio cadastrado com sucesso!")
 
-    return True
+    #Retorna a confirmação e os dados da validação
+    return {
+        "sucesso": True,
+        "validacao": validacao
+    }
 
 #Função responsavel por listar os condominios cadastrados
 def listar_condominios():
@@ -214,8 +220,11 @@ def obter_quantidade_unidades(nome_condominio):
 
 if __name__ == "__main__":
 
-    quantidade = obter_quantidade_unidades(
-        "Residencial Reino Unido II"
+    caminho_excel = "Dados/Entrada/Aquisição - Janeiro-27 - Condomínio Rossi Ideal Vila Guandu Sape.xlsx"
+
+    resultado = cadastrar_condominio(
+        "Sape_Teste",
+        caminho_excel
     )
 
-    print(f"Quantidade de unidades: {quantidade}")
+    print(resultado)

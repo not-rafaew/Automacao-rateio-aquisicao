@@ -73,6 +73,39 @@
                 </div>
             {% endif %}
 
+            <!-- Aviso de divergência na soma das frações ideais -->
+            {% if validacao_fracoes and validacao_fracoes.possui_aviso %}
+
+                <div class="aviso-fracoes" role="status">
+
+                    <strong>
+                        Atenção: divergência nas frações ideais
+                    </strong>
+
+                    <p>
+                        Soma esperada: 100%
+                    </p>
+
+                    <p>
+                        Soma encontrada:
+                        {{ (validacao_fracoes.total_fracoes * 100)|string|replace(".", ",") }}%
+                    </p>
+
+                    <p>
+                        Diferença:
+                        {{ (validacao_fracoes.diferenca * 100)|string|replace(".", ",") }}
+                        pontos percentuais
+                    </p>
+
+                    <p>
+                        O condomínio foi cadastrado normalmente.
+                        As frações originais foram preservadas.
+                    </p>
+
+                </div>
+
+            {% endif %}
+
             <!-- Condomínios cadastrados -->
             <div class="campo">
 

@@ -807,17 +807,20 @@ def cadastrar_rateio_fracao():
             arquivo.save(caminho_excel)
 
             #Valida e cadastra o condominio
-            cadastrado = cadastrar_condominio_fracao(
+            resultado = cadastrar_condominio_fracao(
                 nome,
                 caminho_excel
             )
 
             #Verifica se o cadastro foi realizado
-            if not cadastrado:
+            if not resultado or not resultado["sucesso"]:
                 raise ValueError(
-                    "Não foi possivel cadastrar o condomínio. "
+                    "Não foi possivel cadastrar o condomínio."
                     "Verifique se ele já está cadastrado."
                 )
+
+            # Recupera as informações da validação das fracoes
+            validacao_fracoes = resultado["validacao"]
 
     #Trata os erros durante o cadastro
     except Exception as erro:
@@ -832,7 +835,8 @@ def cadastrar_rateio_fracao():
     return render_template(
         "rateio_fracao.html",
         condominios=listar_condominios_fracao(),
-        sucesso="Condomínio cadastrado com sucesso!"
+        sucesso="Condomínio cadastrado com sucesso!",
+        validacao_fracoes=validacao_fracoes
     )
 
 #Rota responsavel pelo carregamento das despesas do condominio

@@ -586,61 +586,84 @@ function renderizarResumoConferencia(resumo, condominio, quantidade) {
 
 }
 
-//Função responsavel por identificar a classe visual da validação
+// Define a classe visual de cada status financeiro.
 function obterClasseValidacao(status) {
 
-    //Identifica despesas sem diferença financeira
     if (status === "Sem diferença") {
 
         return "validacao-sem-diferenca";
 
-    } else if (status === "Possivel arredondamento") {
+    } else if (
+        status === "Possivel arredondamento" ||
+        status === "Divergência nas frações"
+    ) {
 
-        //Identifica possivei diferencas de arredondamento
         return "validacao-arredondamento";
 
     } else {
 
-        //Destaca diferenças que precisam de verificação
-        //Inclui status desconhecidos por segurança
         return "validacao-verificar";
 
     }
 }
 
-// Função responsavel por exibir a situação geral da aquisição
+// Exibe a mensagem geral da conferência financeira.
 function renderizarMensagemValidacao(validacao) {
 
-    // Localiza o recipiente da mensagem
     const campoMensagem = document.getElementById(
         "mensagemValidacaoFracao"
     );
 
-    // Verifica se existe alguma despesa que exige conferencia
-    const possuiDiferenca = validacao.some(despesa =>
-        obterClasseValidacao(despesa["Status"]) ===
-        "validacao-verificar"
+    // Identifica os diferentes resultados da validação.
+    const possuiDiferenca = validacao.some(
+        despesa =>
+            obterClasseValidacao(despesa["Status"]) ===
+            "validacao-verificar"
     );
 
-    // Verifica se existem possiveis arredondamentos
-    const possuiArredondamento = validacao.some(despesa =>
-        despesa["Status"] === "Possivel arredondamento"
+    const possuiArredondamento = validacao.some(
+        despesa =>
+            despesa["Status"] === "Possivel arredondamento"
     );
 
-    // Remove as classes da validação anterior
+    const possuiDivergenciaFracoes = validacao.some(
+        despesa =>
+            despesa["Status"] === "Divergência nas frações"
+    );
+
+    // Remove a classificação visual anterior.
     campoMensagem.classList.remove(
         "validacao-sem-diferenca",
         "validacao-arredondamento",
         "validacao-verificar"
     );
 
-    // Aplica a mensagem conforme a ordem de prioridade
+    // Prioriza resultados que precisam de verificação.
     if (possuiDiferenca || validacao.length === 0) {
 
         campoMensagem.textContent =
             "Existem resultados que precisam de verificação.";
 
         campoMensagem.classList.add("validacao-verificar");
+
+    } else if (
+        possuiDivergenciaFracoes &&
+        possuiArredondamento
+    ) {
+
+        campoMensagem.textContent =
+            "Foram identificadas divergências nas frações " +
+            "e possíveis diferenças de arredondamento.";
+
+        campoMensagem.classList.add("validacao-arredondamento");
+
+    } else if (possuiDivergenciaFracoes) {
+
+        campoMensagem.textContent =
+            "Foram identificadas diferenças relacionadas " +
+            "às frações ideais cadastradas.";
+
+        campoMensagem.classList.add("validacao-arredondamento");
 
     } else if (possuiArredondamento) {
 
@@ -657,8 +680,8 @@ function renderizarMensagemValidacao(validacao) {
         campoMensagem.classList.add("validacao-sem-diferenca");
 
     }
-
 }
+
 
 // Localiza o botão de finalização da aquisição
 const botaoFinalizarAquisicao = document.getElementById(
