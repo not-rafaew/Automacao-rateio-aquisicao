@@ -42,6 +42,7 @@ from Rateio_Excel.GildoDeFreitas.gildo_de_freitas import extrair_gildo_de_freita
 from Rateio_Excel.MarechalHermes.marechal_hermes import extrair_marechal_hermes
 from Rateio_Excel.NovolarMoinho.novolar_moinho import extrair_novolar_moinho
 from Rateio_Excel.NovolarMoinho.salvar_csv_novolar import salvar_csv_novolar
+from Rateio_Excel.SaoJoao.sao_joao import extrair_sao_joao
 
 
 # Rateios Fixos
@@ -142,6 +143,7 @@ extratores_excel = {
     "gildo_de_freitas": extrair_gildo_de_freitas,
     "marechal_hermes": extrair_marechal_hermes,
     "novolar_moinho": extrair_novolar_moinho,
+    "sao_joao": extrair_sao_joao,
 }
 
 #Nomes dos condominios de rateio Excel
@@ -150,6 +152,7 @@ nomes_condominios_excel = {
     "gildo_de_freitas": "GildoDeFreitas",
     "marechal_hermes": "MarechalHermes",
     "novolar_moinho": "NovolarMoinho",
+    "sao_joao": "SaoJoao",
 }
 
 @app.route("/", methods=["GET", "POST"])
