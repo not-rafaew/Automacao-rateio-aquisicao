@@ -175,7 +175,7 @@ def processar_linha(linha, apartamento, apartamentos, parcela_projeto_solar):
 
 # Energia
     resultado_energia = re.search(
-        r"Energia\s+ref\.\s+\d{2}/\d{4}\s+(-?[\d\.]+,\d{2})",
+         r"Energia\s+ref\.\s+\d{2}[./]\d{4}\s+(-?[\d\.]+,\d{2})",
         linha 
     )
 

@@ -227,19 +227,19 @@ def processar_linha(linha, apartamento, apartamentos):
             return
 
 # Desconto salão de festas
-    if "DESCONTO USO SALÃO DE FESTAS" in linha.upper():
+   
 
-        resultado = re.search(
-            r"DESCONTO USO SALÃO DE FESTAS.*?-R\$\s*([\d.]+,\d+)",
-            linha,
-            re.IGNORECASE
+    resultado = re.search(
+        r"(?:DESCONTO USO SALÃO DE FESTAS|DESCONTO COBRANÇA INDEVIDA).*?-\s*R\$\s*([\d.]+,\d{2})",
+        linha,
+        re.IGNORECASE
+    )
+
+    if resultado:
+        apartamento["Desconto Salão de Festas"] = -converter_valor(
+            resultado.group(1)
         )
-
-        if resultado:
-            apartamento["Desconto Salão de Festas"] = -converter_valor(
-                resultado.group(1)
-            )
-            return
+        return
 
 # Multa Infração Convenção/Reg. Interno
 

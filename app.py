@@ -27,6 +27,7 @@ from Condominios.Aurum.Aurum_OMA import extrair_aurum_oma
 from Condominios.Aurum.Aurum_OMA_NOOCR import extrair_aurum_oma_noocr
 from Condominios.Sapucaia.sapucaia import extrair_sapucaia
 from Condominios.Eucalipto.Eucalipto import extrair_eucalipto
+from Condominios.EkosMonjolos.ekos_monjolos import extrair_ekos_monjolos
 
 from Exportacao.layout_revo import montar_layout_revo
 from Exportacao.validacao import gerar_validacao
@@ -113,7 +114,8 @@ extratores = {
     "aurum_oma": extrair_aurum_oma,
     "aurum_oma_noocr": extrair_aurum_oma_noocr,
     "sapucaia": extrair_sapucaia,
-    "eucalipto": extrair_eucalipto
+    "eucalipto": extrair_eucalipto,
+    "ekos_monjolos": extrair_ekos_monjolos,
 }
 
 # Nomes dos condominios para exportação
@@ -135,6 +137,7 @@ nomes_condominios = {
     "sol_engenho": "Sol do Engenho",
     "sol_life": "Sol Life",
     "eucalipto": "Reserva dos Eucaliptos II",
+    "ekos_monjolos": "Ekos Monjolos",
 }
 
 #Conversores de planilhas excel
