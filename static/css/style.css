@@ -874,3 +874,134 @@ button[type="submit"]:disabled {
     color: #b8c5d6;
     margin-top: 12px;
 }
+
+/* ======================================== */
+/* VALIDAÇÃO DE COBERTURA                   */
+/* ======================================== */
+
+/* Recipiente principal das pendências */
+.alerta-pendencias {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    background: rgba(255, 76, 76, 0.06);
+
+    border: 1px solid rgba(255, 76, 76, 0.35);
+    border-left: 4px solid #ff8a8a;
+    border-radius: 8px;
+
+    padding: 18px;
+    margin-top: 20px;
+}
+
+/* Título principal do alerta */
+.alerta-pendencias > strong {
+    color: #ff8a8a;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+/* Texto explicativo */
+.alerta-pendencias > p {
+    color: #b8c5d6;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* Cartão individual de cada pendência */
+.pendencia-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    background: #102a46;
+
+    border: 1px solid #34597d;
+    border-radius: 8px;
+
+    padding: 16px;
+}
+
+/* Título da pendência */
+.pendencia-item > strong {
+    color: #ff8a8a;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Informações da cobrança */
+.pendencia-item p {
+    color: #b8c5d6;
+    font-size: 13px;
+    line-height: 1.5;
+
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Destaque do valor financeiro */
+.pendencia-item p:last-child {
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+
+    margin-top: 4px;
+}
+
+/* Alerta de novas despesas adicionadas automaticamente */
+.alerta-novas-despesas {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    background: rgba(250, 204, 21, 0.06);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    border-left: 4px solid #facc15;
+    border-radius: 8px;
+
+    padding: 18px;
+    margin-top: 20px;
+}
+
+/* Título do alerta */
+.titulo-novas-despesas {
+    color: #facc15;
+    font-size: 16px;
+}
+
+/* Descrição do alerta */
+.alerta-novas-despesas p {
+    margin: 0;
+    font-size: 13px;
+}
+
+/* Card individual de cada nova despesa */
+.nova-despesa-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    background: #102a46;
+    border: 1px solid #34597d;
+    border-radius: 8px;
+
+    padding: 16px;
+}
+
+/* Nome da despesa */
+.nova-despesa-item strong {
+    color: #facc15;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+/* Valor da despesa */
+.nova-despesa-item p {
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+}

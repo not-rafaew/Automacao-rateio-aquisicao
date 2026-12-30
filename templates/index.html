@@ -74,6 +74,7 @@
                         <option value="sol_life">Sol Life</option>
                         <option value="eucalipto">Reserva dos Eucaliptos II</option>
                         <option value="ekos_monjolos">Ekos Monjolos</option>
+                        <option value="marambaia">Jardim Marambaia</option>
                     </select>
                 </div>
 
@@ -202,6 +203,85 @@
 
                 {% endif %}
             </div>
+            
+            {% if pendencias %}
+
+            <div class="alerta-pendencias">
+
+                <strong class="status-erro">
+                    Possível nova despesa identificada
+                </strong>
+
+                <p>
+                    Existem cobranças no PDF que não foram
+                    processadas pelo extrator.
+                </p>
+
+                {% for pendencia in pendencias %}
+
+                    <div class="pendencia-item">
+
+                    <strong>{{ pendencia.Motivo }}</strong>
+
+                    {% if pendencia.Bloco is defined %}
+
+                    <p>
+                        Bloco: {{ pendencia.Bloco }} |
+                        Unidade: {{ pendencia.Unidade }}
+                    </p>
+
+                {% endif %}
+
+                <p>
+                    {{ pendencia.get("Despesa",
+                        pendencia.get("Texto original", "")) }}
+                </p>
+
+                <p>
+                    Valor: R$ {{ "%.2f"|format(pendencia.Valor) }}
+                </p>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% endif %}
+            
+    {% if novas_despesas %}
+
+    <div class="alerta-novas-despesas">
+
+        <strong class="titulo-novas-despesas">
+            Novas despesas adicionadas automaticamente
+        </strong>
+
+        <p>
+            Confira as despesas identificadas e adicionadas pelo sistema.
+        </p>
+
+        {% for verba in relatorio %}
+
+            {% if verba.Verba in novas_despesas %}
+
+            <div class="nova-despesa-item">
+
+                <strong>{{ verba.Verba }}</strong>
+
+                <p>
+                 R$ {{ "%.2f"|format(verba.Calculado) }}
+                </p>
+
+            </div>
+
+            {% endif %}
+
+        {% endfor %}
+
+    </div>
+
+{% endif %}
 
             <div class="modal-botoes">
 

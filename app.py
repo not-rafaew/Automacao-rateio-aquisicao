@@ -28,6 +28,7 @@ from Condominios.Aurum.Aurum_OMA_NOOCR import extrair_aurum_oma_noocr
 from Condominios.Sapucaia.sapucaia import extrair_sapucaia
 from Condominios.Eucalipto.Eucalipto import extrair_eucalipto
 from Condominios.EkosMonjolos.ekos_monjolos import extrair_ekos_monjolos
+from Condominios.Marambaia.marambaia import extrair_jardim_marambaia
 
 from Exportacao.layout_revo import montar_layout_revo
 from Exportacao.validacao import gerar_validacao
@@ -116,6 +117,7 @@ extratores = {
     "sapucaia": extrair_sapucaia,
     "eucalipto": extrair_eucalipto,
     "ekos_monjolos": extrair_ekos_monjolos,
+    "marambaia": extrair_jardim_marambaia,
 }
 
 # Nomes dos condominios para exportação
@@ -138,6 +140,7 @@ nomes_condominios = {
     "sol_life": "Sol Life",
     "eucalipto": "Reserva dos Eucaliptos II",
     "ekos_monjolos": "Ekos Monjolos",
+    "marambaia": "Jardim Marambaia",
 }
 
 #Conversores de planilhas excel
@@ -225,7 +228,18 @@ def inicio():
 
             extrator = extratores[condominio]
 
-            df, totais_pdf = extrator(caminho_pdf)
+            
+            pendencias = []
+            novas_despesas = []
+
+            #Marambaia possui uma validação adicional de cobertura
+            if condominio == "marambaia":
+                df, totais_pdf, pendencias, novas_despesas = (
+                    extrator(caminho_pdf)
+                )
+
+            else:
+                df, totais_pdf = extrator(caminho_pdf)
 
             df["Vencimento"] = vencimento
 
@@ -243,7 +257,7 @@ def inicio():
             aprovado = bool(relatorio) and all(
                 verba["Status"] == "OK"
                 for verba in relatorio
-            )
+            ) and not pendencias
 
             # Montar o layout Revo
             df = montar_layout_revo(df, competencia)
@@ -314,7 +328,9 @@ def inicio():
                 relatorio=relatorio,
                 aprovado=aprovado,
                 identificador=identificador,
-                condominio=condominio
+                condominio=condominio,
+                pendencias=pendencias ,
+                novas_despesas=novas_despesas
             )
 
     return render_template("index.html")
@@ -680,7 +696,7 @@ def rateio_excel():
 
                 #Busca o conversor do condominio
                 extrator = extratores_excel[condominio]
-
+                
                 #Processa a planilha
                 df, total_excel = extrator(
                     caminho_excel,
