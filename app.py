@@ -30,6 +30,7 @@ from Condominios.Eucalipto.Eucalipto import extrair_eucalipto
 from Condominios.EkosMonjolos.ekos_monjolos import extrair_ekos_monjolos
 from Condominios.Marambaia.marambaia import extrair_jardim_marambaia
 from Condominios.Massape.massape import extrair_massape
+from Condominios.PedraDoSol.pedra_do_sol import extrair_pedra_do_sol
 
 from Exportacao.layout_revo import montar_layout_revo
 from Exportacao.validacao import gerar_validacao
@@ -120,6 +121,7 @@ extratores = {
     "ekos_monjolos": extrair_ekos_monjolos,
     "marambaia": extrair_jardim_marambaia,
     "massape": extrair_massape,
+    "pedra_do_sol": extrair_pedra_do_sol,
 }
 
 # Nomes dos condominios para exportação
@@ -144,6 +146,7 @@ nomes_condominios = {
     "ekos_monjolos": "Ekos Monjolos",
     "marambaia": "Jardim Marambaia",
     "massape": "Massape",
+    "pedra_do_sol": "Pedra do Sol",
 }
 
 #Conversores de planilhas excel
